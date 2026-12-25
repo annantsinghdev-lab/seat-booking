@@ -1,0 +1,35 @@
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 377910  6296.302277/s
+    checks_succeeded...: 100.00% 377910 out of 377910
+    checks_failed......: 0.00%   0 out of 377910
+
+    ✓ status is 200
+    ✓ has 100 seats
+
+    HTTP
+    http_req_blocked...............: avg=5.41µs   min=450ns    med=2.01µs  p(90)=3.52µs  p(95)=4.31µs   p(99)=25.48µs  max=7.54ms 
+    http_req_connecting............: avg=287ns    min=0s       med=0s      p(90)=0s      p(95)=0s       p(99)=0s       max=2.31ms 
+    http_req_duration..............: avg=15.54ms  min=671.59µs med=14.54ms p(90)=21.85ms p(95)=24.13ms  p(99)=28.94ms  max=55.58ms
+      { expected_response:true }...: avg=15.54ms  min=671.59µs med=14.54ms p(90)=21.85ms p(95)=24.13ms  p(99)=28.94ms  max=55.58ms
+    http_req_failed................: 0.00%  0 out of 188955
+    http_req_receiving.............: avg=242.73µs min=7.06µs   med=30.81µs p(90)=146.3µs p(95)=819.34µs p(99)=5.9ms    max=27.33ms
+    http_req_sending...............: avg=45.55µs  min=1.49µs   med=6.58µs  p(90)=25µs    p(95)=78.54µs  p(99)=734.45µs max=22.67ms
+    http_req_tls_handshaking.......: avg=0s       min=0s       med=0s      p(90)=0s      p(95)=0s       p(99)=0s       max=0s     
+    http_req_waiting...............: avg=15.25ms  min=578.89µs med=14.27ms p(90)=21.41ms p(95)=23.58ms  p(99)=28.09ms  max=55.46ms
+    http_reqs......................: 188955 3148.151139/s
+
+    EXECUTION
+    iteration_duration.............: avg=15.86ms  min=775.23µs med=14.85ms p(90)=22.19ms p(95)=24.5ms   p(99)=29.48ms  max=61.63ms
+    iterations.....................: 188955 3148.151139/s
+    vus............................: 50     min=50          max=50
+    vus_max........................: 50     min=50          max=50
+
+    NETWORK
+    data_received..................: 844 MB 14 MB/s
+    data_sent......................: 16 MB  258 kB/s
+
+
+
