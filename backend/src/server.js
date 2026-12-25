@@ -1,9 +1,11 @@
 const app = require('./app');
 const { pool } = require('./db');
-const { port } = require('./config');
+const { port, webDir } = require('./config');
 const { cleanUp } = require('./orders');
+const { createSite } = require('./site');
 
-const server = app.listen(port, (err) => {
+// With WEB_DIR set, this server also serves the website.
+const server = (webDir ? createSite(webDir) : app).listen(port, (err) => {
   if (err) throw err;
   console.log(`API is listening on port ${port}`);
 });

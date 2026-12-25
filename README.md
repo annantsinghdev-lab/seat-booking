@@ -45,6 +45,19 @@ RAZORPAY_KEY_SECRET=...
 
 No real money moves in test mode. Pay with the card `4100 2800 0000 1007`, any future expiry date, any CVV, then click **Success** on the demo bank page. UPI only offers a QR code, because typing a UPI id was ended by NPCI in February 2026, and a real UPI app cannot pay a test QR code.
 
+### Put it on Render
+
+[render.yaml](render.yaml) describes one free web service and one free PostgreSQL database.
+The root [Dockerfile](Dockerfile) puts the website and the API in one container.
+
+1. Open <https://render.com/deploy?repo=https://github.com/annantsinghdev-lab/seat-booking> and sign in.
+2. Fill in `ADMIN_EMAIL`, `ADMIN_PASSWORD` (use a strong one) and the two Razorpay keys.
+   Render makes `JWT_SECRET` and the database password itself.
+3. Click **Deploy Blueprint**.
+
+On the free plan the site sleeps after 15 minutes without visitors, and the next visit takes about
+a minute. The free database expires after 30 days and has no backups.
+
 ### Run the tests
 
 This needs Node.js 22.9 or newer and the database running. The tests use their own database, `booking_test`, which is deleted and created again on each run.

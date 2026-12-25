@@ -1,0 +1,8 @@
+# Send only what the root Dockerfile needs. This also keeps .env out of the image.
+*
+!backend
+!frontend
+**/node_modules
+**/dist
+**/coverage
+**/.env*
