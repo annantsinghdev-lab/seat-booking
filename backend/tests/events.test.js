@@ -11,9 +11,9 @@ beforeAll(async () => {
 afterAll(() => pool.end());
 
 test('an admin creates an event with numbered, free seats', async () => {
-  const created = await call('post', '/events', admin, eventDetails({ seat_count: 3 }));
+  const created = await call('post', '/events', admin, eventDetails({ seat_count: 3, price_paise: 25000 }));
   expect(created.status).toBe(201);
-  expect(created.body.event).toMatchObject({ title: 'Concert', venue: 'Hall', seat_count: 3 });
+  expect(created.body.event).toMatchObject({ title: 'Concert', venue: 'Hall', seat_count: 3, price_paise: 25000 });
 
   const res = await call('get', `/events/${created.body.event.id}/seats`);
   expect(res.status).toBe(200);
@@ -45,6 +45,10 @@ test.each([
   ['past date', { starts_at: '2001-01-01T10:00:00Z' }],
   ['zero seats', { seat_count: 0 }],
   ['too many seats', { seat_count: 1001 }],
+  ['no price', { price_paise: undefined }],
+  ['negative price', { price_paise: -100 }],
+  ['price below 1 rupee', { price_paise: 99 }],
+  ['price too high', { price_paise: 10_000_001 }],
   ['seats as text', { seat_count: '10' }],
 ])('refuses an event with %s', async (_, changes) => {
   const res = await call('post', '/events', admin, eventDetails(changes));

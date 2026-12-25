@@ -26,6 +26,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env first}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Copy .env.example to .env first}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Copy .env.example to .env first}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       PORT: 3000
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"

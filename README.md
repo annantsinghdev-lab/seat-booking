@@ -1,6 +1,6 @@
 # Seat Booking System
 
-Users register, log in, choose a seat for an event and can cancel it. Admins create events.
+Users register, log in, choose one or more seats for an event, pay with Razorpay and can cancel them. Admins create events.
 
 **The problem:** two people can click the same seat at the same moment. A simple "is it free? then book it" check can say yes to both. This project makes sure only one of them gets the seat.
 
@@ -8,7 +8,9 @@ Users register, log in, choose a seat for an event and can cancel it. Admins cre
 
 - Register and log in (bcrypt password hashes, JWT tokens)
 - Event list, clickable seat grid, and "my bookings" with cancel
-- Admins create events, and the seats are created with them
+- Admins create events with a name, venue, date, time, number of seats and price per seat
+- A confirmation page, then payment with Razorpay (test mode). Seats are held for 12 minutes while the user pays
+- Cancelling a paid seat refunds it
 - A taken seat gives a clear 409 answer, and a cancelled seat can be booked again
 - Tests against a real PostgreSQL database, run by GitHub Actions on every push
 
@@ -32,6 +34,17 @@ Open <http://localhost:8080>. Register as a normal user, or log in as the admin 
 
 Stop with `docker compose down`. Add `-v` to also delete the data.
 
+### Set up payments
+
+Free events work without this. For paid events, create a [Razorpay](https://dashboard.razorpay.com/) account, switch the dashboard to **Test mode**, and generate a key under Account & Settings > Websites & API keys. Put both values in `.env`, then run `docker compose up -d`:
+
+```
+RAZORPAY_KEY_ID=rzp_test_...
+RAZORPAY_KEY_SECRET=...
+```
+
+No real money moves in test mode. Pay with the card `4100 2800 0000 1007`, any future expiry date, any CVV, then click **Success** on the demo bank page. UPI only offers a QR code, because typing a UPI id was ended by NPCI in February 2026, and a real UPI app cannot pay a test QR code.
+
 ### Run the tests
 
 This needs Node.js 22.9 or newer and the database running. The tests use their own database, `booking_test`, which is deleted and created again on each run.
@@ -52,6 +65,8 @@ With the app running, `cd frontend`, `npm ci`, `npm run dev`, then open the addr
 ```mermaid
 erDiagram
   users ||--o{ bookings : makes
+  users ||--o{ orders : pays
+  orders |o--o{ bookings : "pays for"
   events ||--|{ seats : has
   seats ||--o{ bookings : "is booked in"
 
@@ -67,6 +82,16 @@ erDiagram
     text title
     text venue
     timestamptz starts_at
+    int price_paise "per seat, 0 is free"
+  }
+  orders {
+    int id PK
+    int user_id FK
+    int amount_paise
+    text status "pending, paid, expired, refund_due or refunded"
+    text razorpay_order_id UK
+    text razorpay_payment_id UK
+    timestamptz expires_at
   }
   seats {
     int id PK
@@ -77,7 +102,9 @@ erDiagram
     int id PK
     int user_id FK
     int seat_id FK
-    text status "confirmed or cancelled"
+    int order_id FK "empty if free"
+    int price_paise
+    text status "pending, confirmed, cancelled or expired"
     timestamptz created_at
   }
 ```
@@ -92,26 +119,40 @@ The schema is in [backend/db/schema.sql](backend/db/schema.sql).
 | `POST /auth/login` | anyone | Returns a token |
 | `GET /events` | anyone | Lists events |
 | `GET /events/:id/seats` | anyone | Lists seats, and which are booked |
-| `POST /events` | admin | Creates an event and its seats (`title`, `venue`, `starts_at`, `seat_count`) |
-| `POST /bookings` | logged in | Books a seat (`seat_id`) |
+| `POST /events` | admin | Creates an event and its seats (`title`, `venue`, `starts_at`, `seat_count`, `price_paise`) |
+| `POST /bookings` | logged in | Books seats of a free event: several, all or none (`seat_ids`), or one (`seat_id`) |
+| `POST /orders` | logged in | Holds seats of a paid event and starts a payment (`seat_ids`) |
+| `POST /orders/:id/verify` | owner | Checks Razorpay's signature and confirms the bookings |
+| `POST /orders/:id/callback` | Razorpay's page | The same check after the bank page, then a redirect to the site |
+| `DELETE /orders/:id` | owner | Gives up an unpaid order and frees its seats |
 | `GET /bookings/me` | logged in | Lists your bookings |
-| `DELETE /bookings/:id` | owner | Marks your booking as cancelled |
+| `DELETE /bookings/:id` | owner | Marks your booking as cancelled, and refunds it if it was paid |
 
 Send the token as `Authorization: Bearer <token>`. The API is on port 3000, and the website reaches it through `/api`.
 
 ## How double booking is prevented
 
-The code is in [backend/src/routes/bookings.js](backend/src/routes/bookings.js). There are two layers:
+The code is in [backend/src/seats.js](backend/src/seats.js). There are two layers:
 
-1. **A row lock.** One transaction runs `SELECT ... FOR UPDATE` on the seat, checks for a confirmed booking, inserts the new one and commits. A second request for that seat waits at the lock. When it continues, it sees the booking and gets 409.
-2. **A partial unique index.** PostgreSQL itself refuses a second confirmed booking for a seat, even if some code forgets the lock. The API turns that error into 409 too.
+1. **A row lock.** One transaction runs `SELECT ... FOR UPDATE` on the chosen seats, checks for held or confirmed bookings, inserts the new ones and commits. If any seat is taken, none are booked. Seats are always locked in id order, so overlapping requests cannot deadlock. A second request for that seat waits at the lock. When it continues, it sees the booking and gets 409.
+2. **A partial unique index.** PostgreSQL itself refuses a second held or confirmed booking for a seat, even if some code forgets the lock. The API turns that error into 409 too.
 
 ```sql
-CREATE UNIQUE INDEX bookings_one_confirmed_per_seat
-  ON bookings (seat_id) WHERE status = 'confirmed';
+CREATE UNIQUE INDEX bookings_one_active_per_seat
+  ON bookings (seat_id) WHERE status IN ('pending', 'confirmed');
 ```
 
 Any error causes a rollback, and the database connection is always released.
+
+## How payment works
+
+The code is in [backend/src/orders.js](backend/src/orders.js).
+
+1. **Pay** creates an order. The seats become `pending` bookings, so nobody else can take them. The amount comes from the database, never from the browser.
+2. Razorpay's window takes the payment. The API never sees card details.
+3. The bank page opens in the same tab. Then the browser comes back with a payment id and a signature. The API checks the signature with the secret key, then confirms the bookings.
+4. Every 30 seconds the API looks for orders whose 12 minutes are over. It asks Razorpay if they were paid, in case the browser was closed too early, then confirms them or frees the seats.
+5. If a payment arrives after the seats were freed and taken by someone else, it is refunded in full.
 
 ## Results
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLoad } from './useLoad.js';
-import { LoadError, Loading, formatDate } from './shared.jsx';
+import { LoadError, Loading, formatDate, formatPrice } from './shared.jsx';
 import NewEventForm from './NewEventForm.jsx';
 
 export default function EventsPage({ isAdmin, onOpen }) {
@@ -30,8 +30,9 @@ export default function EventsPage({ isAdmin, onOpen }) {
             <h2>{event.title}</h2>
             <p>{event.venue}</p>
             <p className="muted">{formatDate(event.starts_at)}</p>
+            <p>{formatPrice(event.price_paise)}{event.price_paise > 0 && ' per seat'}</p>
             <button className="primary" onClick={() => onOpen(event)}>
-              Choose a seat<span className="sr-only"> for {event.title}</span>
+              Choose seats<span className="sr-only"> for {event.title}</span>
             </button>
           </li>
         ))}

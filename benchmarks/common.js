@@ -45,7 +45,7 @@ const adminLogin = () => login(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWO
 // Creates an event and returns { id, seats }.
 async function newEvent(adminToken, title, seatCount) {
   const { event } = await must(201, 'POST', '/events', adminToken, {
-    title, venue: 'Benchmark', starts_at: '2099-01-01T10:00:00Z', seat_count: seatCount,
+    title, venue: 'Benchmark', starts_at: '2099-01-01T10:00:00Z', seat_count: seatCount, price_paise: 0,
   });
   const { seats } = await must(200, 'GET', `/events/${event.id}/seats`);
   return { id: event.id, seats };

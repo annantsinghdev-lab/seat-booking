@@ -15,6 +15,7 @@ app.get('/health', async (req, res) => {
 app.use('/auth', require('./routes/auth'));
 app.use('/events', require('./routes/events'));
 app.use('/bookings', require('./routes/bookings'));
+app.use('/orders', require('./routes/orders'));
 
 app.use(() => {
   throw new HttpError(404, 'Not found');

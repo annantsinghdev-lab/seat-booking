@@ -3,6 +3,7 @@ const { HttpError } = require('./errors');
 
 const MAX_ID = 2147483647; // largest PostgreSQL INTEGER
 const MAX_SEATS = 1000;
+const MAX_PRICE_PAISE = 10_000_000;
 
 function text(value, name, maxLength) {
   // PostgreSQL cannot store the \0 character in text.
@@ -39,6 +40,27 @@ function wholeNumber(value, name, max) {
   return value;
 }
 
+// In paise (100 paise = 1 rupee), so amounts are always whole numbers. 0 means free.
+function pricePaise(value) {
+  // Razorpay cannot charge less than 1 rupee.
+  if (!Number.isInteger(value) || value < 0 || value > MAX_PRICE_PAISE || (value > 0 && value < 100)) {
+    throw new HttpError(400, 'Price per seat must be 0 for a free event, or from 1 to 100000 rupees');
+  }
+  return value;
+}
+
+// For booking several seats at once. No event has more than MAX_SEATS seats.
+function seatIds(value) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_SEATS) {
+    throw new HttpError(400, `seat_ids must be a list of 1 to ${MAX_SEATS} seat ids`);
+  }
+  value.forEach((id) => wholeNumber(id, 'Each seat id', MAX_ID));
+  if (new Set(value).size !== value.length) {
+    throw new HttpError(400, 'seat_ids must not contain the same seat twice');
+  }
+  return value;
+}
+
 // For ids in the URL, which arrive as text.
 function idParam(value) {
   return wholeNumber(/^\d+$/.test(value) ? Number(value) : NaN, 'Id', MAX_ID);
@@ -60,6 +82,8 @@ module.exports = {
   newPassword,
   idParam,
   futureDate,
+  pricePaise,
+  seatIds,
   seatId: (value) => wholeNumber(value, 'seat_id', MAX_ID),
   seatCount: (value) => wholeNumber(value, 'seat_count', MAX_SEATS),
 };

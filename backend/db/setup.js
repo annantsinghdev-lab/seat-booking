@@ -7,9 +7,9 @@ const { createEvent } = require('../src/events');
 
 const DAY = 24 * 60 * 60 * 1000;
 const SAMPLE_EVENTS = [
-  { title: 'Jazz Night', venue: 'City Hall', days: 14, seats: 40 },
-  { title: 'Tech Conference', venue: 'Convention Centre', days: 30, seats: 100 },
-  { title: 'Stand-up Comedy', venue: 'Small Theatre', days: 45, seats: 24 },
+  { title: 'Jazz Night', venue: 'City Hall', days: 14, seats: 40, pricePaise: 50000 },
+  { title: 'Tech Conference', venue: 'Convention Centre', days: 30, seats: 100, pricePaise: 150000 },
+  { title: 'Stand-up Comedy', venue: 'Small Theatre', days: 45, seats: 24, pricePaise: 30000 },
 ];
 
 async function setup() {

@@ -28,12 +28,13 @@ const eventDetails = (changes) => ({
   venue: 'Hall',
   starts_at: '2099-01-01T19:00:00Z',
   seat_count: 3,
+  price_paise: 0,
   ...changes,
 });
 
 // Creates an event through the API and returns its seats.
-async function newSeats(admin, seat_count = 3) {
-  const res = await call('post', '/events', admin, eventDetails({ seat_count }));
+async function newSeats(admin, seat_count = 3, price_paise = 0) {
+  const res = await call('post', '/events', admin, eventDetails({ seat_count, price_paise }));
   const seats = await call('get', `/events/${res.body.event.id}/seats`);
   return seats.body.seats;
 }
@@ -47,7 +48,7 @@ async function confirmedCount(seatId) {
 }
 
 async function resetDatabase() {
-  await pool.query('TRUNCATE bookings, seats, events, users RESTART IDENTITY');
+  await pool.query('TRUNCATE bookings, orders, seats, events, users RESTART IDENTITY');
 }
 
 module.exports = { PASSWORD, app, pool, newUser, call, eventDetails, newSeats, confirmedCount, resetDatabase };

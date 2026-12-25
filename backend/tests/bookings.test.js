@@ -13,6 +13,7 @@ beforeAll(async () => {
 afterAll(() => pool.end());
 
 const book = (user, seatId) => call('post', '/bookings', user, { seat_id: seatId });
+const bookMany = (user, seatIds) => call('post', '/bookings', user, { seat_ids: seatIds });
 const cancel = (user, id) => call('delete', `/bookings/${id}`, user);
 
 describe('booking', () => {
@@ -50,6 +51,53 @@ describe('booking', () => {
     const gone = await newUser();
     await pool.query('DELETE FROM users WHERE id = $1', [gone.id]);
     expect((await book(gone, seat.id)).status).toBe(401);
+  });
+});
+
+describe('booking several seats', () => {
+  test('a user books several seats in one request', async () => {
+    const seats = await newSeats(admin);
+    const ids = seats.map((seat) => seat.id);
+    const res = await bookMany(asha, ids);
+    expect(res.status).toBe(201);
+    expect(res.body.bookings.map((b) => b.seat_id).sort((a, b) => a - b)).toEqual(ids);
+    for (const id of ids) expect(await confirmedCount(id)).toBe(1);
+  });
+
+  test('if one seat is taken, none are booked and the answer names it', async () => {
+    const [one, two, three] = await newSeats(admin);
+    await book(ben, two.id);
+    const res = await bookMany(asha, [one.id, two.id, three.id]);
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe('Already taken: seat 2');
+    expect(await confirmedCount(one.id)).toBe(0);
+    expect(await confirmedCount(three.id)).toBe(0);
+  });
+
+  test('if one seat does not exist, none are booked', async () => {
+    const [seat] = await newSeats(admin);
+    expect((await bookMany(asha, [seat.id, 999999])).status).toBe(404);
+    expect(await confirmedCount(seat.id)).toBe(0);
+  });
+
+  test('bad lists give 400', async () => {
+    const [seat] = await newSeats(admin);
+    for (const bad of [[], 'abc', null, ['1'], [seat.id, seat.id], Array(1001).fill(1)]) {
+      expect((await bookMany(asha, bad)).status).toBe(400);
+    }
+    const both = await call('post', '/bookings', asha, { seat_id: seat.id, seat_ids: [seat.id] });
+    expect(both.status).toBe(400);
+  });
+
+  test('overlapping requests in opposite orders do not deadlock', async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const ids = (await newSeats(admin, 20)).map((seat) => seat.id);
+      const reversed = [...ids].reverse();
+      const results = await Promise.all(
+        Array.from({ length: 8 }, (_, i) => bookMany(i % 2 ? asha : ben, i % 2 ? ids : reversed))
+      );
+      expect(results.map((r) => r.status).sort()).toEqual([201, ...Array(7).fill(409)]);
+    }
   });
 });
 

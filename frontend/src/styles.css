@@ -48,6 +48,7 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 .message { padding: 0.6rem 0.8rem; border-radius: 6px; margin: 0.5rem 0; }
 .error { background: #fdecea; color: var(--bad); }
 .success { background: #e6f4ea; color: var(--good); }
+.notice { background: #fff4d6; color: #6b4a00; }
 .login { max-width: 24rem; padding-top: 10vh; text-align: center; }
 .login form { display: grid; gap: 0.8rem; text-align: left; margin: 1rem 0; }
 .new-event { display: grid; gap: 0.8rem; margin-bottom: 1rem; }
@@ -69,3 +70,6 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 .seat[data-booked='true'] { background: var(--line); border-color: var(--line); color: var(--muted); text-decoration: line-through; }
 .confirm { position: sticky; bottom: 0; padding: 0.75rem 0; background: var(--background); }
 .confirm .primary { width: 100%; }
+.summary { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1rem; margin: 1rem 0 0; }
+.summary dt { color: var(--muted); }
+.summary dd { margin: 0; text-align: right; overflow-wrap: anywhere; }

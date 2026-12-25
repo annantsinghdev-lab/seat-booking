@@ -9,7 +9,7 @@ const router = express.Router();
 
 router.get('/', async (req, res) => {
   const { rows } = await pool.query(
-    'SELECT id, title, venue, starts_at FROM events ORDER BY starts_at, id'
+    'SELECT id, title, venue, starts_at, price_paise FROM events ORDER BY starts_at, id'
   );
   res.json({ events: rows });
 });
@@ -19,7 +19,7 @@ router.get('/:id/seats', async (req, res) => {
   const { rows } = await pool.query(
     `SELECT s.id, s.seat_number, b.id IS NOT NULL AS booked
      FROM seats s
-     LEFT JOIN bookings b ON b.seat_id = s.id AND b.status = 'confirmed'
+     LEFT JOIN bookings b ON b.seat_id = s.id AND b.status IN ('pending', 'confirmed')
      WHERE s.event_id = $1
      ORDER BY s.seat_number`,
     [eventId]
@@ -36,6 +36,7 @@ router.post('/', requireLogin, requireAdmin, async (req, res) => {
     venue: validate.text(body.venue, 'Venue', 200),
     startsAt: validate.futureDate(body.starts_at),
     seats: validate.seatCount(body.seat_count),
+    pricePaise: validate.pricePaise(body.price_paise),
   };
   const event = await withTransaction((client) => createEvent(client, details));
   res.status(201).json({ event: { ...event, seat_count: details.seats } });

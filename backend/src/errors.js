@@ -13,7 +13,7 @@ const FOREIGN_KEY_VIOLATION = '23503';
 // Express calls this for every error thrown in a route.
 function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
-  if (err.status >= 400 && err.status < 500) {
+  if (err instanceof HttpError || (err.status >= 400 && err.status < 500)) {
     return res.status(err.status).json({ error: err.message });
   }
   console.error(err);
