@@ -1,8 +1,14 @@
 # Seat Booking System
 
+[![Tests](https://github.com/annantsinghdev-lab/seat-booking/actions/workflows/tests.yml/badge.svg)](https://github.com/annantsinghdev-lab/seat-booking/actions/workflows/tests.yml)
+
 Users register, log in, choose one or more seats for an event, pay with Razorpay and can cancel them. Admins create events.
 
 **The problem:** two people can click the same seat at the same moment. A simple "is it free? then book it" check can say yes to both. This project makes sure only one of them gets the seat.
+
+**The result:** with 100 users requesting the same seat at once, repeated for 20 seats, every seat ended with exactly one booking. See [Results](#results).
+
+![Seat selection page: free, taken and selected seats](docs/seat-grid.png)
 
 ## Features
 
@@ -177,6 +183,19 @@ Measured on a 4-CPU cloud virtual machine (Intel Xeon 2.30GHz, 15.7 GiB RAM), no
 | Confirmed bookings per seat in the database | exactly 1 on all 20 seats |
 | Backend tests | 44 of 44 passing, 94.7% line coverage |
 | "My bookings" query with 100,000 bookings, median of 10 | 5.936 ms without the index, 1.272 ms with it |
-| Seat list with 50 users for 60 seconds, median of 3 runs | 2784.913193 requests per second, p95 27.16 ms, 0.00% errors |
+| Seat list with 50 users for 60 seconds, median of 3 runs | 2,785 requests per second, p95 27.16 ms, 0.00% errors |
 
-The commands, raw files and limits of each test are in [RESULTS.md](RESULTS.md). Known weaknesses are listed in [INTERVIEW.md](INTERVIEW.md).
+The commands, raw files and limits of each test are in [RESULTS.md](RESULTS.md).
+
+## Known limitations
+
+- No limit on login attempts, so passwords can be guessed by brute force.
+- The token is in `localStorage`, so a script injected into the page could steal it. It cannot be cancelled before its 2 hours end.
+- The role is inside the token, so removing an admin only takes effect when the token expires.
+- No HTTPS, email check or password reset.
+- Payments use Razorpay's test mode and no webhook. A payment that only succeeds after its order expired, with the browser closed, is not noticed.
+- A user can hold many seats for 12 minutes without paying, again and again.
+- A user can book any number of seats, and can still book an event that has already started.
+- The seat grid is not live. It updates after a reload or a booking attempt.
+- No automated tests for the React pages, and no paging on lists.
+- The benchmarks ran on one machine, with the load generator sharing its CPU.
